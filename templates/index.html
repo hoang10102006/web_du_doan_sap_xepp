@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Smart Sort — khám phá 15.000 mẫu, 20 đặc trưng và quy trình nghiên cứu mô hình MLP để chọn thuật toán sắp xếp."
+    />
+    <meta name="theme-color" content="#10293c" />
+    <link rel="icon" href="/lab/mark.svg" type="image/svg+xml" />
+    <title>Smart Sort · Tổng quan</title>
+    <link rel="stylesheet" href="/lab/ui.css" />
+    <link rel="stylesheet" href="/lab/multi.css" />
+    <link rel="preload" href="/lab/fonts/inter-700.woff2" as="font" type="font/woff2" crossorigin />
+    <script defer src="/lab/app.js"></script>
+    <script defer src="/lab/research.js"></script>
+    <script defer src="/lab/explore.js"></script>
+    <script defer src="/lab/models.js"></script>
+    <script defer src="/lab/predict.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="shell headrow">
+        <a class="brand" href="#tong-quan" aria-label="Smart Sort, về trang tổng quan"
+          ><img src="/lab/mark.svg" alt="" width="36" height="36" /> Smart Sort</a
+        >
+        <nav id="nav" aria-label="Điều hướng chính"></nav>
+        <div class="status" role="status"><i id="statusDot"></i><span id="statusText">Đang kết nối</span></div>
+      </div>
+    </header>
+    <main class="shell" id="main">
+      <div id="view"><div class="loading">Đang mở dữ liệu nghiên cứu…</div></div>
+      <div id="predictPage" hidden>
+        <div class="pagetitle">
+          <div>
+            <h1>Dự đoán thuật toán</h1>
+            <p>Nhập dữ liệu mới và chọn một hoặc nhiều mô hình để so sánh dự đoán.</p>
+          </div>
+          <a class="btn" href="#mo-hinh"><i data-icon="net"></i>Kết quả 12 mô hình</a>
+        </div>
+        <div class="workgrid">
+          <section class="panel formblock" aria-labelledby="inputHeading">
+            <div class="sectionhead">
+              <h2 id="inputHeading">Mảng đầu vào</h2>
+              <button class="textbtn" id="upload"><i data-icon="upload"></i>Nhập tệp</button>
+              <input
+                type="file"
+                id="file"
+                accept=".txt,.csv,.json,text/plain,application/json,text/csv"
+                hidden
+              />
+            </div>
+            <div class="switch batchTabs">
+              <button id="singleMode" aria-pressed="true">Một mảng</button
+              ><button id="batchMode" aria-pressed="false">Nhiều mảng</button>
+            </div>
+            <div class="genrow">
+              <label
+                >Dạng mảng mẫu<select id="pattern">
+                  <option value="random">Ngẫu nhiên</option>
+                  <option value="asc">Tăng dần</option>
+                  <option value="desc">Giảm dần</option>
+                  <option value="near">Gần tăng dần</option>
+                  <option value="dup">Nhiều giá trị trùng</option>
+                  <option value="equal">Tất cả bằng nhau</option>
+                  <option value="zigzag">Tăng giảm xen kẽ</option>
+                </select></label
+              >
+              <label
+                >Số phần tử<input type="number" min="2" max="100000" step="1" value="100" id="size"
+              /></label>
+              <button class="btn soft" id="generate"><i data-icon="refresh"></i>Tạo mảng</button>
+            </div>
+            <div class="flex between">
+              <label for="array" id="arrayLabel">Nội dung mảng</label
+              ><button class="textbtn muted" id="clear"><i data-icon="trash"></i>Xóa</button>
+            </div>
+            <textarea id="array" spellcheck="false" placeholder="[5, 2, 8, 1] hoặc 5, 2, 8, 1">
+[42, -17, 8, 8, 3, 12, 56, -4, 31, 9, 0, 22, 15, 7, -12, 63, 4, 18, 29, -5]</textarea>
+            <div class="flex between meta">
+              <span id="count" aria-live="polite"></span><span>TXT, CSV, JSON · 3 MB</span>
+            </div>
+            <p class="meta helper" id="arrayHelp"></p>
+            <div class="plotbox">
+              <div class="flex between meta">
+                <b>Hình dạng mảng</b><span id="plotLabel"></span
+                ><select id="previewIndex" aria-label="Mảng xem trước" hidden></select>
+              </div>
+              <svg
+                id="plot"
+                viewBox="0 0 500 92"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label="Biểu đồ giá trị của mảng"
+              ></svg>
+            </div>
+            <div id="inputError" class="notice error" role="alert" hidden></div>
+          </section>
+          <section class="panel formblock picker" aria-labelledby="modelHeading">
+            <div class="sectionhead">
+              <h2 id="modelHeading">Chọn mô hình</h2>
+              <span class="badge" id="selectionCount" aria-live="polite">0 / 12</span>
+            </div>
+            <div class="flex picktools">
+              <button class="btn soft" id="allModels">Chọn cả 12</button>
+              <button class="btn" id="defaultModel">Mặc định</button>
+              <button class="textbtn muted" id="noneModels">Bỏ chọn</button>
+            </div>
+            <div id="modelGrid" class="modelGrid"></div>
+            <p class="meta" id="selectionHelp">
+              Hàng là bộ đặc trưng, cột là hai tầng ẩn. Bấm tên hàng hoặc cột để chọn cả nhóm.
+            </p>
+            <button class="btn primary" id="predict" disabled>Dự đoán <i data-icon="right"></i></button>
+            <p class="meta helper" id="shortcut">Ctrl + Enter để chạy · Tổng tối đa 100.000 phần tử.</p>
+          </section>
+        </div>
+        <div id="results" hidden aria-live="polite">
+          <div class="lowerhead">
+            <h2>Kết quả dự đoán</h2>
+            <div class="flex exportButtons">
+              <button class="btn" id="copy"><i data-icon="copy"></i>Sao chép</button>
+              <button class="btn" id="download"><i data-icon="download"></i>JSON</button>
+              <button class="btn" id="scoreCsv"><i data-icon="download"></i>CSV dự đoán</button>
+            </div>
+          </div>
+          <span class="meta" id="copyStatus" role="status"></span>
+          <div id="batchSummary"></div>
+          <div id="oneResult"></div>
+          <section class="panel block featureArea" id="featurePanel">
+            <div class="sectionhead">
+              <h2>Đặc trưng đã trích xuất</h2>
+              <button class="btn" id="featuresCsv"><i data-icon="download"></i>CSV đặc trưng</button>
+            </div>
+            <div class="featFilters">
+              <div id="featureTabs" class="switch"></div>
+              <div class="searchbox">
+                <i data-icon="search"></i
+                ><input
+                  type="search"
+                  id="findFeature"
+                  aria-label="Tìm đặc trưng"
+                  placeholder="Tìm theo tên, ý nghĩa…"
+                />
+              </div>
+            </div>
+            <p class="meta" id="featHint"></p>
+            <div id="featureRows"></div>
+          </section>
+        </div>
+      </div>
+      <noscript>Hãy bật JavaScript để dùng Smart Sort.</noscript>
+    </main>
+    <footer class="shell">
+      <span>Smart Sort <b>·</b> Nghiên cứu lựa chọn thuật toán sắp xếp</span
+      ><a href="/docs" target="_blank" rel="noopener">Tài liệu API <i data-icon="outside"></i></a>
+    </footer>
+    <dialog id="panelDialog" aria-labelledby="dialogTitle"></dialog>
+    <dialog id="viewer" aria-labelledby="viewerTitle"></dialog>
+  </body>
+</html>

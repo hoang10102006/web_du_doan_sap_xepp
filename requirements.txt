@@ -1,0 +1,3 @@
+fastapi==0.128.2
+numpy==2.3.5
+uvicorn==0.48.0

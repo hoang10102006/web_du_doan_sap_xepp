@@ -1,0 +1,262 @@
+import pandas as pd
+import json 
+from generate_dataset_balanced import generate_dataset_balanced
+from quan_ly_file import *
+from xu_ly_dataset import *
+from thong_ke import *
+from thong_ke_2 import *
+from chia_dataset import *
+#from bay_ham_sort import *
+
+
+def tao_du_lieu_va_gan_nhan(f_out):
+    print("dang tao du lieu")
+    non_label = generate_dataset()
+    print("tao xong")
+    gan_nhan_dataset(non_label, f_out)
+
+
+def lay_dac_trung(df, file_output="features.csv"):
+
+    values = lay_values(df)
+
+    features = trich_xuat_dac_trung(values)
+
+    features.to_csv(
+        bnf(file_output),
+        index=False,
+        encoding="utf-8-sig"
+    )
+
+    print("Da luu vao: " + file_output)
+
+    return features
+    
+
+def thong_ke_du_lieu():
+    pass
+
+
+
+def tao_thu_muc_chay(thu_muc_goc, ten_mo_hinh):
+    """Tạo một thư mục mới cho mỗi lần chạy, kể cả khi trùng tên."""
+    if (not ten_mo_hinh.strip() or ten_mo_hinh in {".", ".."}
+            or any(c in ten_mo_hinh for c in '<>:"/\\|?*')):
+        raise ValueError("Tên mô hình phải là một tên thư mục hợp lệ.")
+    goc = Path(thu_muc_goc)
+    goc.mkdir(parents=True, exist_ok=True)
+    lan = 1
+    while True:
+        ten = ten_mo_hinh if lan == 1 else f"{ten_mo_hinh}_{lan:02d}"
+        try:
+            (goc / ten).mkdir()
+            return goc / ten
+        except FileExistsError:
+            lan += 1
+
+'''
+def main():
+    df_train, df_valid, df_test = doc_dataset("dataset_D")
+
+    df_train = shuffle_dataset(df_train, random_state=42)
+    df_valid = shuffle_dataset(df_valid, random_state=43)
+    df_test = shuffle_dataset(df_test, random_state=44)
+
+    feature_names = df_train.columns[:-1].tolist()
+
+    X_train = df_train[feature_names].to_numpy(dtype=np.float64)
+    X_valid = df_valid[feature_names].to_numpy(dtype=np.float64)
+    X_test = df_test[feature_names].to_numpy(dtype=np.float64)
+
+    y_train = encode_label(df_train["label"])
+    y_valid = encode_label(df_valid["label"])
+    y_test = encode_label(df_test["label"])
+
+    Y_train = one_hot(y_train)
+    Y_valid = one_hot(y_valid)
+    Y_test = one_hot(y_test)
+
+    mean, std = chuan_hoa_du_lieu(
+        X_train,
+        feature_names=feature_names,
+        thu_muc="standardization_D_16_8_1000e"
+    )
+
+    X_train_scaled = chuan_hoa(X_train, mean, std)
+    X_valid_scaled = chuan_hoa(X_valid, mean, std)
+    X_test_scaled = chuan_hoa(X_test, mean, std)
+
+    param, history, best_epoch = train(
+        X_train_scaled,
+        Y_train,
+        X_valid_scaled,
+        Y_valid,
+        eta=0.001,
+        epochs=1000,
+        batch_size=128,
+        patience=25,
+        l2=0.0001,
+        h1=16,
+        h2=8,
+        seed=42
+    )
+
+    luu_model(param, "model_D_16_8_1000e.npz")
+
+
+    ve_bieu_do_train(
+        history,
+        best_epoch,
+        thu_muc="training_D_16_8_1000e"
+    )
+
+    _, _, _, _, Z_test, P_test = forward(
+        X_test_scaled, param
+    )
+
+    test_loss = cross_entropy(Y_test, Z_test)
+    test_acc = accuracy(Y_test, P_test)
+
+    print(f"Test Loss: {test_loss:.6f}")
+    print(f"Test Accuracy: {test_acc * 100:.2f}%")
+
+    cm = confusion_matrix(Y_test, P_test)
+
+    ve_confusion_matrix(
+        cm,
+        thu_muc="training_D_16_8_1000e/test"
+    )
+
+    df_report, df_summary = classification_report(
+        cm,
+        thu_muc="training_D_16_8_1000e/test"
+    )
+
+    ve_classification_report(
+        df_report,
+        thu_muc="training_D_16_8_1000e/test"
+    )
+    
+    
+    
+    
+    
+
+    param, mean, std, feature_names = load_smart_sort(
+        file_model="model_A.npz",
+        file_scaler="standardization_A/scaler.npz"
+    )
+    
+    
+    a = [49823,93825,6543,-2389745]
+    
+    label, P = du_doan_thuat_toan(
+        a,
+        param,
+        mean,
+        std,
+        feature_names
+    )
+
+    median_times, best_label = so_sanh_thoi_gian_sort(
+        a,
+        label,
+        repeats=30
+    )
+'''
+def main():
+    # 1. Chỉnh cấu hình tại đây
+    dataset = "dataset_D"
+    h1, h2 = 64, 32
+    epochs = 1000
+    thu_muc_goc = "ket_qua"
+    ten_mo_hinh = f"{Path(dataset).name.removeprefix('dataset_')}_{h1}_{h2}_{epochs}e"
+    # Hoặc thay dòng trên bằng ten_mo_hinh = "thu_nghiem_01"
+
+    cau_hinh = dict(
+        eta=0.001,
+        epochs=epochs,
+        batch_size=128,
+        patience=25,
+        l2=0.0001,
+        h1=h1,
+        h2=h2,
+        seed=42,
+    )
+
+    # 2. Đọc dữ liệu, lấy cùng thứ tự đặc trưng cho cả ba tập
+    df_train, df_valid, df_test = doc_dataset(dataset)
+    df_train = shuffle_dataset(df_train, random_state=42)
+    df_valid = shuffle_dataset(df_valid, random_state=43)
+    df_test = shuffle_dataset(df_test, random_state=44)
+
+    feature_names = df_train.columns.drop("label").tolist()
+    X_train = df_train[feature_names].to_numpy(dtype=np.float64)
+    X_valid = df_valid[feature_names].to_numpy(dtype=np.float64)
+    X_test = df_test[feature_names].to_numpy(dtype=np.float64)
+
+    Y_train = one_hot(encode_label(df_train["label"]))
+    Y_valid = one_hot(encode_label(df_valid["label"]))
+    Y_test = one_hot(encode_label(df_test["label"]))
+
+    # 3. Mọi đường dẫn đầu ra đều bắt đầu từ cùng thư mục
+    folder = tao_thu_muc_chay(thu_muc_goc, ten_mo_hinh)
+    scaler_dir = folder / "standardization"
+    train_dir = folder / "training"
+    test_dir = folder / "test"
+    for path in (scaler_dir, train_dir, test_dir):
+        path.mkdir()
+    print(f"Lưu kết quả tại {folder.resolve()}")
+
+    config = {
+        "run_name": folder.name,
+        "dataset": str(dataset),
+        "feature_names": feature_names,
+        "train": cau_hinh,
+    }
+    (folder / "config.json").write_text(
+        json.dumps(config, ensure_ascii=False, indent=4), encoding="utf-8"
+    )
+
+    # 4. Chỉ tính mean và std trên tập train
+    mean, std = chuan_hoa_du_lieu(
+        X_train, feature_names=feature_names, thu_muc=str(scaler_dir)
+    )
+    X_train_scaled = chuan_hoa(X_train, mean, std)
+    X_valid_scaled = chuan_hoa(X_valid, mean, std)
+    X_test_scaled = chuan_hoa(X_test, mean, std)
+
+    # 5. Huấn luyện và lưu mô hình
+    param, history, best_epoch = train(
+        X_train_scaled, Y_train, X_valid_scaled, Y_valid, **cau_hinh
+    )
+    luu_model(param, str(folder / "model.npz"))
+    ve_bieu_do_train(history, best_epoch, thu_muc=str(train_dir))
+
+    # 6. Đánh giá trên tập test
+    _, _, _, _, Z_test, P_test = forward(X_test_scaled, param)
+    test_loss = cross_entropy(Y_test, Z_test)
+    test_acc = accuracy(Y_test, P_test)
+    print(f"Test Loss: {test_loss:.6f}")
+    print(f"Test Accuracy: {test_acc * 100:.2f}%")
+
+    metrics = {
+        "best_epoch": int(best_epoch),
+        "epochs_run": len(history),
+        "test_loss": float(test_loss),
+        "test_accuracy": float(test_acc),
+    }
+    (test_dir / "metrics.json").write_text(
+        json.dumps(metrics, indent=4), encoding="utf-8"
+    )
+
+    cm = confusion_matrix(Y_test, P_test)
+    ve_confusion_matrix(cm, thu_muc=str(test_dir))
+    df_report, df_summary = classification_report(cm, thu_muc=str(test_dir))
+    ve_classification_report(df_report, thu_muc=str(test_dir))
+    return folder    
+    
+
+if __name__ == "__main__":
+    main()
+    
